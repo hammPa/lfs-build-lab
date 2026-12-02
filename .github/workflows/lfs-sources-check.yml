@@ -13,26 +13,24 @@ jobs:
           mkdir -p lfs-sources
           cd lfs-sources
 
-          wget https://www.linuxfromscratch.org/lfs/downloads/stable-systemd/wget-list-systemd
+          wget https://www.linuxfromscratch.org/lfs/downloads/stable-systemd/wget-list
           wget https://www.linuxfromscratch.org/lfs/downloads/stable-systemd/md5sums
 
       - name: Inspect package list
         run: |
           cd lfs-sources
 
-          echo "=== Number of source files ==="
-          wc -l wget-list-systemd
+          echo "=== Number of source URLs ==="
+          wc -l wget-list
 
-          echo "=== First 10 download URLs ==="
-          head -n 10 wget-list-systemd
+          echo "=== First 10 URLs ==="
+          head -n 10 wget-list
 
           echo "=== Checksum entries ==="
           wc -l md5sums
 
-          echo "=== File sizes ==="
-          du -h wget-list-systemd md5sums
-
-          echo "=== Validate list files ==="
-          test -s wget-list-systemd
+          echo "=== Validate files ==="
+          test -s wget-list
           test -s md5sums
-          echo "Both official lists downloaded successfully."
+
+          echo "Official LFS source lists downloaded successfully."
