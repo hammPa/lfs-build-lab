@@ -11,24 +11,46 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            parted \
-            dosfstools \
-            e2fsprogs \
-            util-linux
+          sudo apt-get install -y parted dosfstools e2fsprogs
 
-      - name: Create disk image
+      - name: Create and partition disk
         run: |
           truncate -s 20G lfs.img
+
           sudo parted lfs.img --script \
             mklabel gpt \
             mkpart EFI fat32 1MiB 513MiB \
             set 1 esp on \
             mkpart ROOT ext4 513MiB 100%
 
-          sudo losetup --find --show --partscan lfs.img
+          LOOP=$(sudo losetup --find --show --partscan lfs.img)
+          echo "LOOP=$LOOP" >> "$GITHUB_ENV"
 
-      - name: Inspect disk
+          sudo udevadm settle
+          lsblk "$LOOP"
+
+      - name: Format filesystems
         run: |
-          sudo parted lfs.img print
-          lsblk
+          sudo mkfs.fat -F32 "${LOOP}p1"
+          sudo mkfs.ext4 -F "${LOOP}p2"
+
+      - name: Mount LFS filesystem
+        run: |
+          sudo mkdir -p /mnt/lfs
+          sudo mount "${LOOP}p2" /mnt/lfs
+
+          sudo mkdir -p /mnt/lfs/boot/efi
+          sudo mount "${LOOP}p1" /mnt/lfs/boot/efi
+
+          echo "=== Mounted filesystems ==="
+          findmnt /mnt/lfs
+          findmnt /mnt/lfs/boot/efi
+
+          echo "=== LFS directory ==="
+          ls -la /mnt/lfs
+
+      - name: Cleanup
+        if: always()
+        run: |
+          sudo umount -R /mnt/lfs || true
+          sudo losetup -D || true
