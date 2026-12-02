@@ -1,0 +1,32 @@
+
+name: LFS Build Environment Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Inspect runner
+        run: |
+          uname -a
+          nproc
+          free -h
+          df -h /
+
+      - name: Check build tools
+        run: |
+          gcc --version
+          ld --version
+          make --version
+
+      - name: Check filesystem support
+        run: |
+          sudo losetup -f
+          sudo modprobe loop || true
+          ls -l /dev/loop* || true
+          sudo mkdir -p /mnt/lfs-test
+          sudo mount -t tmpfs tmpfs /mnt/lfs-test
+          mount | grep lfs-test
+          sudo umount /mnt/lfs-test
