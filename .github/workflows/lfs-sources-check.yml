@@ -1,0 +1,38 @@
+name: LFS Sources Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download official LFS lists
+        run: |
+          mkdir -p lfs-sources
+          cd lfs-sources
+
+          wget https://www.linuxfromscratch.org/lfs/downloads/stable-systemd/wget-list-systemd
+          wget https://www.linuxfromscratch.org/lfs/downloads/stable-systemd/md5sums
+
+      - name: Inspect package list
+        run: |
+          cd lfs-sources
+
+          echo "=== Number of source files ==="
+          wc -l wget-list-systemd
+
+          echo "=== First 10 download URLs ==="
+          head -n 10 wget-list-systemd
+
+          echo "=== Checksum entries ==="
+          wc -l md5sums
+
+          echo "=== File sizes ==="
+          du -h wget-list-systemd md5sums
+
+          echo "=== Validate list files ==="
+          test -s wget-list-systemd
+          test -s md5sums
+          echo "Both official lists downloaded successfully."
