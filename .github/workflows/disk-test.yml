@@ -1,0 +1,37 @@
+name: LFS Disk Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  disk-test:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Install filesystem tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y e2fsprogs
+
+      - name: Create virtual disk
+        run: |
+          truncate -s 1G lfs-test.img
+          LOOP=$(sudo losetup --find --show lfs-test.img)
+          echo "LOOP=$LOOP" >> "$GITHUB_ENV"
+          echo "Loop device: $LOOP"
+
+      - name: Format and mount
+        run: |
+          sudo mkfs.ext4 -F "$LOOP"
+          sudo mkdir -p /mnt/lfs-test
+          sudo mount "$LOOP" /mnt/lfs-test
+
+          echo "Linux From Scratch" | sudo tee /mnt/lfs-test/hello.txt
+          sudo cat /mnt/lfs-test/hello.txt
+          df -h /mnt/lfs-test
+
+      - name: Unmount disk
+        if: always()
+        run: |
+          sudo umount /mnt/lfs-test || true
+          sudo losetup -D || true
