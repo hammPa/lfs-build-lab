@@ -1,0 +1,79 @@
+name: LFS Host Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  host-check:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            bison \
+            gawk \
+            texinfo \
+            m4 \
+            make \
+            patch \
+            perl \
+            python3 \
+            xz-utils \
+            dosfstools \
+            wget \
+            curl
+
+      - name: Configure host aliases
+        run: |
+          sudo ln -sf bash /bin/sh
+          sudo ln -sf gawk /usr/bin/awk
+          sudo ln -sf bison /usr/bin/yacc
+
+      - name: Check host requirements
+        run: |
+          echo "=== Hardware ==="
+          nproc
+          free -h
+
+          echo "=== Kernel ==="
+          uname -r
+
+          echo "=== Compiler ==="
+          gcc --version | head -n1
+          g++ --version | head -n1
+          ld --version | head -n1
+
+          echo "=== Required tools ==="
+          for cmd in bash bison yacc gawk awk \
+            make patch perl python3 texi2any \
+            m4 xz tar sed grep gzip diff find sort; do
+            printf "%-12s " "$cmd"
+            command -v "$cmd"
+          done
+
+          echo "=== Required aliases ==="
+          readlink -f /bin/sh
+          readlink -f /usr/bin/awk
+          readlink -f /usr/bin/yacc
+
+          echo "=== Compiler test ==="
+          printf 'int main() { return 0; }\n' |
+            g++ -x c++ -o /tmp/lfs-test -
+          /tmp/lfs-test
+          echo "C++ compiler works"
+
+      - name: Create LFS user
+        run: |
+          sudo groupadd lfs
+          sudo useradd \
+            -s /bin/bash \
+            -g lfs \
+            -m \
+            -k /dev/null \
+            lfs
+
+          id lfs
+          getent passwd lfs
